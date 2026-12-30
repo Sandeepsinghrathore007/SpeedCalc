@@ -24,9 +24,9 @@ export const ArithmeticModule: React.FC<ArithmeticModuleProps> = ({ operation })
   }, [operation, currentOp, setOperation]);
 
   return (
-    <div className="w-full h-full flex flex-col justify-center items-center relative">
+    <div className="w-full flex flex-col justify-center items-center relative">
       {arithmeticMode === 'grid' ? (
-        <div className="w-full h-full flex flex-col justify-center items-center">
+        <div className="w-full flex flex-col justify-center items-center">
           {/* Full Maximum Proportions 10x10 Matrix Grid (includes Guided HUD directly above the grid) */}
           <SpeedGrid />
 

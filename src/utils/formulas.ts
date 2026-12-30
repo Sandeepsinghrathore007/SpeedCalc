@@ -140,6 +140,14 @@ export const FRACTIONS_DATA = [
   { frac: '1/12', pct: 8.33, str: '8.33%' },
   { frac: '5/12', pct: 41.67, str: '41.67%' },
   { frac: '7/12', pct: 58.33, str: '58.33%' },
+  { frac: '1/13', pct: 7.69, str: '7.69%' },
+  { frac: '1/14', pct: 7.14, str: '7.14%' },
+  { frac: '1/15', pct: 6.67, str: '6.67%' },
+  { frac: '1/16', pct: 6.25, str: '6.25%' },
+  { frac: '1/17', pct: 5.88, str: '5.88%' },
+  { frac: '1/18', pct: 5.56, str: '5.56%' },
+  { frac: '1/19', pct: 5.26, str: '5.26%' },
+  { frac: '1/20', pct: 5, str: '5%' },
 ];
 
 export const OPPOSITE_PAIRS: Record<string, string> = {

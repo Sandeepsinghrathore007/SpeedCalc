@@ -1,6 +1,7 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useGameStore } from './store/useGameStore';
-import { Sidebar } from './components/layout/Sidebar';
+import { TopHeader } from './components/layout/TopHeader';
+import { PracticeChooser } from './components/home/PracticeChooser';
 import { ArithmeticModule } from './components/modules/arithmetic/ArithmeticModule';
 import { SquaresModule } from './components/modules/squares/SquaresModule';
 import { CubesModule } from './components/modules/cubes/CubesModule';
@@ -11,21 +12,23 @@ import { HintModal } from './components/modals/HintModal';
 import { AuditModal } from './components/modals/AuditModal';
 import { RedrillModal } from './components/modals/RedrillModal';
 import { ShortcutsModal } from './components/modals/ShortcutsModal';
-import { ProfileModal } from './components/modals/ProfileModal';
 import { MobileNumpad } from './components/layout/MobileNumpad';
-import { Menu } from 'lucide-react';
 
 export const App: React.FC = () => {
   const {
+    activeView,
     activeTab,
     activeModal,
     closeModal,
     openModal,
     isTimerRunning,
     tickTimer,
-    toggleSidebar,
-    sidebarOpen,
   } = useGameStore();
+  const mainRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0 });
+  }, [activeView, activeTab]);
 
   // Background ticker for session countdown / stopwatch
   useEffect(() => {
@@ -54,48 +57,51 @@ export const App: React.FC = () => {
   }, [activeModal, closeModal, openModal]);
 
   return (
-    <div className="h-screen w-screen overflow-hidden bg-[#070908] text-slate-100 flex font-sans selection:bg-emerald-500/30 selection:text-white">
-      {/* Mobile Floating Menu Button (only on mobile when sidebar is closed) */}
-      {!sidebarOpen && (
-        <button
-          type="button"
-          onClick={toggleSidebar}
-          aria-label="Open Navigation Menu"
-          className="lg:hidden fixed top-3 left-3 z-30 p-2.5 rounded-xl bg-[#0c1310]/95 border border-white/[0.1] text-zinc-300 hover:text-white backdrop-blur-xl shadow-xl transition-all"
+    <div className="h-screen supports-[height:100dvh]:h-[100dvh] w-full overflow-hidden bg-[#070908] text-slate-100 flex flex-col font-sans selection:bg-emerald-500/30 selection:text-white">
+      {/* Top Navbar */}
+      <TopHeader />
+
+      {/* Center-Aligned Main Content Workspace */}
+      <main
+        ref={mainRef}
+        className={`flex-1 w-full overflow-y-auto flex flex-col items-center min-w-0 ${
+          activeView === 'practice'
+            ? 'px-2 py-2 sm:px-4 sm:py-3'
+            : 'px-3 py-4 sm:px-6 sm:py-6'
+        }`}
+      >
+        <div
+          className={`w-full my-auto mx-auto flex flex-col items-center justify-center ${
+            activeView === 'practice' ? 'max-w-7xl' : 'max-w-5xl'
+          }`}
         >
-          <Menu className="w-5 h-5 text-emerald-400" />
-        </button>
-      )}
+          {activeView === 'home' ? (
+            <PracticeChooser />
+          ) : (
+            <>
+              {(activeTab === 'multiplication' || activeTab === 'tables') && (
+                <ArithmeticModule operation="multiply" />
+              )}
+              {activeTab === 'addition' && (
+                <ArithmeticModule operation="add" />
+              )}
+              {activeTab === 'subtraction' && (
+                <ArithmeticModule operation="subtract" />
+              )}
+              {activeTab === 'squares' && <SquaresModule />}
+              {activeTab === 'cubes' && <CubesModule />}
+              {activeTab === 'fractions' && <FractionsModule />}
+              {activeTab === 'primes' && <PrimesModule />}
+              {activeTab === 'reasoning' && <ReasoningModule />}
+            </>
+          )}
+        </div>
+      </main>
 
-      {/* Navigation Sidebar */}
-      <Sidebar />
+      {/* Mobile Touch Numpad Dock (only during active numeric practice) */}
+      {activeView === 'practice' && activeTab !== 'primes' && <MobileNumpad />}
 
-      {/* Center Content Workspace */}
-      <main className="flex-1 h-screen overflow-hidden flex flex-col justify-center items-center p-2 sm:p-4 min-w-0">
-        {/* Active Module Screen */}
-        <div className="w-full max-w-7xl h-full flex flex-col justify-center items-center mx-auto">
-            {(activeTab === 'multiplication' || activeTab === 'tables') && (
-              <ArithmeticModule operation="multiply" />
-            )}
-            {activeTab === 'addition' && (
-              <ArithmeticModule operation="add" />
-            )}
-            {activeTab === 'subtraction' && (
-              <ArithmeticModule operation="subtract" />
-            )}
-            {activeTab === 'squares' && <SquaresModule />}
-            {activeTab === 'cubes' && <CubesModule />}
-            {activeTab === 'fractions' && <FractionsModule />}
-            {activeTab === 'primes' && <PrimesModule />}
-            {activeTab === 'reasoning' && <ReasoningModule />}
-          </div>
-        </main>
-
-      {/* Mobile Touch Numpad Dock */}
-      <MobileNumpad />
-
-      {/* Global Modals & Drawers */}
-      <ProfileModal />
+      {/* Global Modals */}
       <HintModal />
       <AuditModal />
       <RedrillModal />

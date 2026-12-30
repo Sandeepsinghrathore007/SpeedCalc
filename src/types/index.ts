@@ -13,7 +13,12 @@ export type OperationType = 'multiply' | 'add' | 'subtract';
 
 export type ArithmeticMode = 'grid' | 'flashcard';
 
-export type RangeMode = 'teens' | 'single' | '1-20' | '1-30';
+export type RangeMode = 'teens' | 'single' | '1-20' | '1-30' | 'custom';
+
+export interface CustomRange {
+  min: number;
+  max: number;
+}
 
 export type PracticeMode = 'free' | 'guided';
 
@@ -37,13 +42,6 @@ export interface WeakSpotRecord {
   errorCount: number;
   timestamp: number;
   module: ModuleTab;
-}
-
-export interface PlayerRank {
-  title: string;
-  level: number;
-  minXP: number;
-  maxXP: number;
 }
 
 export interface DrillQuestion {

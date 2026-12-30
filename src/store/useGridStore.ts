@@ -1,10 +1,11 @@
 import { create } from 'zustand';
-import { GridCell, OperationType, RangeMode, PracticeMode, ArithmeticMode } from '../types';
+import { GridCell, OperationType, RangeMode, PracticeMode, ArithmeticMode, CustomRange } from '../types';
 import { useGameStore } from './useGameStore';
 
 interface GridState {
   operation: OperationType;
   rangeMode: RangeMode;
+  customRange: CustomRange;
   practiceMode: PracticeMode;
   arithmeticMode: ArithmeticMode;
   
@@ -33,6 +34,7 @@ interface GridState {
   // Actions
   setOperation: (op: OperationType) => void;
   setRangeMode: (range: RangeMode) => void;
+  setCustomRange: (range: CustomRange) => void;
   setPracticeMode: (mode: PracticeMode) => void;
   setArithmeticMode: (mode: ArithmeticMode) => void;
   
@@ -56,11 +58,26 @@ function shuffle<T>(array: T[]): T[] {
   return arr;
 }
 
-function generateHeaders(op: OperationType, range: RangeMode): { rows: number[]; cols: number[] } {
+function generateHeaders(op: OperationType, range: RangeMode, customRange?: CustomRange): { rows: number[]; cols: number[] } {
   let rowPool: number[] = [];
   let colPool: number[] = [];
 
-  if (op === 'subtract') {
+  if (range === 'custom' && customRange) {
+    const min = Math.max(1, customRange.min);
+    const max = Math.max(min, customRange.max);
+    const colPool_ = Array.from({ length: max - min + 1 }, (_, i) => i + min);
+
+    if (op === 'subtract') {
+      // For subtraction: rows = custom range (larger), cols = 1-10 (bounded so result >= 1)
+      rowPool = colPool_;
+      const maxCol = Math.min(10, Math.max(1, min - 1));
+      colPool = Array.from({ length: maxCol }, (_, i) => i + 1);
+    } else {
+      // For multiply / add: rows = 1-10 (fixed), cols = custom range
+      rowPool = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+      colPool = colPool_;
+    }
+  } else if (op === 'subtract') {
     if (range === 'single') {
       rowPool = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
       colPool = [2, 3, 4, 5, 6, 7, 8, 9, 3, 5];
@@ -86,10 +103,17 @@ function generateHeaders(op: OperationType, range: RangeMode): { rows: number[];
     colPool = [2, 3, 4, 5, 6, 7, 8, 9, 12, 15];
   }
 
-  const rows = shuffle(rowPool).slice(0, 10);
-  const cols = shuffle(colPool).slice(0, 10);
+  // Ensure exactly 10 entries — cycle if pool is smaller than 10
+  function ensureTen(pool: number[]): number[] {
+    if (pool.length === 0) return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    if (pool.length >= 10) return shuffle(pool).slice(0, 10);
+    // Pool < 10: repeat to fill 10, then shuffle
+    const result: number[] = [];
+    while (result.length < 10) result.push(...pool);
+    return shuffle(result).slice(0, 10);
+  }
 
-  return { rows, cols };
+  return { rows: ensureTen(rowPool), cols: ensureTen(colPool) };
 }
 
 function calculateTarget(rVal: number, cVal: number, op: OperationType): number {
@@ -126,6 +150,7 @@ const initialGuidedQueue = shuffle(Object.keys(initialCells));
 export const useGridStore = create<GridState>((set, get) => ({
   operation: 'multiply',
   rangeMode: 'teens',
+  customRange: { min: 1, max: 20 },
   practiceMode: 'free',
   arithmeticMode: 'grid',
 
@@ -155,6 +180,11 @@ export const useGridStore = create<GridState>((set, get) => ({
 
   setRangeMode: (range) => {
     set({ rangeMode: range });
+    get().regenerateGrid();
+  },
+
+  setCustomRange: (range) => {
+    set({ customRange: range, rangeMode: 'custom' });
     get().regenerateGrid();
   },
 
@@ -299,8 +329,8 @@ export const useGridStore = create<GridState>((set, get) => ({
   },
 
   regenerateGrid: () => {
-    const { operation, rangeMode, practiceMode } = get();
-    const headers = generateHeaders(operation, rangeMode);
+    const { operation, rangeMode, customRange, practiceMode } = get();
+    const headers = generateHeaders(operation, rangeMode, customRange);
     const newCells = buildGrid(headers.rows, headers.cols, operation);
     const newQueue = shuffle(Object.keys(newCells));
 

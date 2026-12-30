@@ -4,6 +4,7 @@ import { useGameStore } from '../../../store/useGameStore';
 import { getTableHint } from '../../../utils/formulas';
 import { SegmentedControl } from '../../common/SegmentedControl';
 import { GlassCard } from '../../common/GlassCard';
+import { CustomRangeInput } from '../../common/CustomRangeInput';
 import {
   Grid3X3,
   Zap,
@@ -21,6 +22,8 @@ export const GridSidePanel: React.FC = () => {
     operation,
     rangeMode,
     setRangeMode,
+    customRange,
+    setCustomRange,
     practiceMode,
     setPracticeMode,
     arithmeticMode,
@@ -80,6 +83,7 @@ export const GridSidePanel: React.FC = () => {
     { label: 'Single (2-9)', value: 'single' },
     { label: '1 to 20', value: '1-20' },
     { label: '1 to 30', value: '1-30' },
+    { label: '⚙ Custom', value: 'custom' },
   ];
 
   return (
@@ -130,6 +134,8 @@ export const GridSidePanel: React.FC = () => {
               type="button"
               onClick={() => setRangeMode(opt.value)}
               className={`py-1.5 px-2 rounded-lg text-xs font-semibold text-center transition-all ${
+                opt.value === 'custom' ? 'col-span-2' : ''
+              } ${
                 rangeMode === opt.value
                   ? 'bg-emerald-500 text-black font-extrabold'
                   : 'bg-white/[0.04] text-zinc-300 hover:text-white hover:bg-white/[0.08]'
@@ -140,6 +146,24 @@ export const GridSidePanel: React.FC = () => {
           ))}
         </div>
       </div>
+
+      {/* Custom range input */}
+      {rangeMode === 'custom' && (
+        <div className="flex flex-col gap-1 w-full">
+          <CustomRangeInput
+            min={customRange.min}
+            max={customRange.max}
+            onApply={(min, max) => setCustomRange({ min, max })}
+            minBound={1}
+            maxBound={200}
+            label={
+              operation === 'subtract'
+                ? 'Rows Range'
+                : 'Cols Range'
+            }
+          />
+        </div>
+      )}
 
       {/* 3. Grid Practice Mode */}
       <div className="flex flex-col gap-1.5">

@@ -12,6 +12,7 @@ export const SpeedGrid: React.FC = () => {
     activeRow,
     activeCol,
     operation,
+    practiceMode,
     setActiveCell,
     moveActiveCell,
     submitCellValue,
@@ -24,11 +25,18 @@ export const SpeedGrid: React.FC = () => {
       {/* Target Guided Pill: Placed directly above the grid with a clean margin */}
       <GuidedBanner />
 
-      <div className="w-full max-w-2xl md:max-w-3xl xl:max-w-4xl p-3 sm:p-4 rounded-2xl bg-[#0b100d]/90 border border-white/[0.08] backdrop-blur-xl shadow-none">
+      <div
+        className={clsx(
+          'w-full p-2 sm:p-3.5 rounded-2xl bg-[#0b100d]/90 border border-white/[0.08] backdrop-blur-xl shadow-none mx-auto',
+          practiceMode === 'guided'
+            ? 'max-w-[min(100%,calc(100dvh-17.5rem))] lg:max-w-[min(calc(100vw-6.5rem),calc(100dvh-9.5rem))]'
+            : 'max-w-[min(100%,calc(100dvh-14.25rem))] lg:max-w-[min(calc(100vw-6.5rem),calc(100dvh-6rem))]'
+        )}
+      >
         {/* The 11x11 Grid Matrix (1 header col + 10 data cols, 1 header row + 10 data rows) */}
-        <div className="grid grid-cols-11 gap-1.5 md:gap-2">
+        <div className="grid grid-cols-11 gap-1 sm:gap-1.5 md:gap-2">
           {/* Top-Left Corner: Operation Symbol */}
-          <div className="aspect-square flex items-center justify-center rounded-lg bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 font-extrabold text-sm sm:text-base md:text-lg shadow-inner shadow-emerald-500/10">
+          <div className="aspect-square flex items-center justify-center rounded-md sm:rounded-lg bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 font-extrabold text-xs sm:text-base md:text-lg shadow-inner shadow-emerald-500/10">
             {opSign}
           </div>
 
@@ -39,7 +47,7 @@ export const SpeedGrid: React.FC = () => {
               <div
                 key={`col-${c}`}
                 className={clsx(
-                  'aspect-square flex items-center justify-center rounded-lg border font-mono font-extrabold text-xs sm:text-sm md:text-base transition-colors duration-150',
+                  'aspect-square flex items-center justify-center rounded-md sm:rounded-lg border font-mono font-extrabold text-[10px] sm:text-sm md:text-base transition-colors duration-150',
                   isColActive
                     ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-300 ring-1 ring-emerald-400/30'
                     : 'bg-white/[0.04] border-white/[0.08] text-zinc-300'
@@ -58,7 +66,7 @@ export const SpeedGrid: React.FC = () => {
                 {/* Left Row Header */}
                 <div
                   className={clsx(
-                    'aspect-square flex items-center justify-center rounded-lg border font-mono font-extrabold text-xs sm:text-sm md:text-base transition-colors duration-150',
+                    'aspect-square flex items-center justify-center rounded-md sm:rounded-lg border font-mono font-extrabold text-[10px] sm:text-sm md:text-base transition-colors duration-150',
                     isRowActive
                       ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-300 ring-1 ring-emerald-400/30'
                       : 'bg-white/[0.04] border-white/[0.08] text-zinc-300'

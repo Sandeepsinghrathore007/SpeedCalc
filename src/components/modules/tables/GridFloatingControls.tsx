@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useGridStore } from '../../../store/useGridStore';
+import { CustomRangeInput } from '../../common/CustomRangeInput';
 import { SlidersHorizontal, Shuffle, RefreshCw, X } from 'lucide-react';
 import { RangeMode, PracticeMode } from '../../../types';
 
@@ -8,10 +9,15 @@ export const GridFloatingControls: React.FC = () => {
   const popoverRef = useRef<HTMLDivElement>(null);
 
   const {
+    operation,
     rangeMode,
     setRangeMode,
+    customRange,
+    setCustomRange,
     practiceMode,
     setPracticeMode,
+    arithmeticMode,
+    setArithmeticMode,
     regenerateGrid,
     resetGridAnswers,
   } = useGridStore();
@@ -45,13 +51,14 @@ export const GridFloatingControls: React.FC = () => {
     { label: 'Single (2-9)', value: 'single' },
     { label: '1 to 20', value: '1-20' },
     { label: '1 to 30', value: '1-30' },
+    { label: '⚙ Custom', value: 'custom' },
   ];
 
   return (
-    <div ref={popoverRef} className="fixed bottom-6 right-6 z-40 flex flex-col items-end gap-3">
+    <div ref={popoverRef} className="fixed bottom-[118px] lg:bottom-5 right-3 lg:right-5 z-40 flex flex-col items-end gap-3">
       {/* Floating Popover Menu */}
       {isOpen && (
-        <div className="w-80 p-5 rounded-2xl bg-[#0c1310]/95 border border-white/[0.14] backdrop-blur-2xl shadow-2xl flex flex-col gap-4 animate-fadeIn">
+        <div className="w-80 sm:w-96 max-w-[calc(100vw-1.5rem)] max-h-[62dvh] overflow-y-auto p-4 sm:p-5 rounded-2xl bg-[#0c1310]/95 border border-white/[0.14] backdrop-blur-2xl shadow-2xl flex flex-col gap-4 animate-fadeIn">
           {/* Header */}
           <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
             <div className="flex items-center gap-2">
@@ -72,11 +79,12 @@ export const GridFloatingControls: React.FC = () => {
           {/* 1. Range Presets */}
           <div className="flex flex-col gap-1.5">
             <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
-              Select Range Preset:
+              Select Range:
             </span>
             <div className="grid grid-cols-2 gap-1.5">
               {rangeOptions.map((opt) => {
                 const isSelected = rangeMode === opt.value;
+                const isCustom = opt.value === 'custom';
                 return (
                   <button
                     key={opt.value}
@@ -85,6 +93,8 @@ export const GridFloatingControls: React.FC = () => {
                       setRangeMode(opt.value);
                     }}
                     className={`py-2 px-2.5 rounded-xl text-xs font-bold text-center transition-all ${
+                      isCustom ? 'col-span-2' : ''
+                    } ${
                       isSelected
                         ? 'bg-emerald-500 text-black shadow-sm shadow-emerald-500/20'
                         : 'bg-white/[0.05] text-zinc-300 hover:text-white hover:bg-white/[0.1]'
@@ -97,7 +107,64 @@ export const GridFloatingControls: React.FC = () => {
             </div>
           </div>
 
-          {/* 2. Practice Mode */}
+          {/* Custom Range Inputs */}
+          {rangeMode === 'custom' && (
+            <div className="flex flex-col gap-1 w-full pt-1">
+              <CustomRangeInput
+                min={customRange.min}
+                max={customRange.max}
+                onApply={(min, max) => setCustomRange({ min, max })}
+                minBound={1}
+                maxBound={200}
+                label={
+                  operation === 'subtract'
+                    ? 'Rows Custom Range'
+                    : 'Cols Custom Range'
+                }
+              />
+              <span className="text-[10px] text-zinc-400 px-1">
+                {operation === 'subtract'
+                  ? '↳ e.g. min=20, max=30 → subtract 1-10 from 20-30'
+                  : '↳ e.g. min=11, max=15 → tables of 11 to 15 (× 1-10)'}
+              </span>
+            </div>
+          )}
+
+          {/* 2. View Mode (Grid vs Flashcard) */}
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+              View Mode:
+            </span>
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={() => setArithmeticMode('grid')}
+                className={`py-2 px-2.5 rounded-xl text-xs font-bold text-center transition-all ${
+                  arithmeticMode === 'grid'
+                    ? 'bg-emerald-500 text-black shadow-sm shadow-emerald-500/20'
+                    : 'bg-white/[0.05] text-zinc-300 hover:text-white hover:bg-white/[0.1]'
+                }`}
+              >
+                10×10 Grid
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setArithmeticMode('flashcard');
+                  setIsOpen(false);
+                }}
+                className={`py-2 px-2.5 rounded-xl text-xs font-bold text-center transition-all ${
+                  arithmeticMode === 'flashcard'
+                    ? 'bg-emerald-500 text-black shadow-sm shadow-emerald-500/20'
+                    : 'bg-white/[0.05] text-zinc-300 hover:text-white hover:bg-white/[0.1]'
+                }`}
+              >
+                Flashcard Drill
+              </button>
+            </div>
+          </div>
+
+          {/* 3. Practice Mode */}
           <div className="flex flex-col gap-1.5">
             <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
               Practice Mode:
@@ -155,18 +222,15 @@ export const GridFloatingControls: React.FC = () => {
         </div>
       )}
 
-      {/* Floating Action Trigger Button */}
+      {/* Floating Action Trigger Button (Icon-only, no container) */}
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-[#0d1410]/95 hover:bg-emerald-950/90 border border-emerald-500/40 hover:border-emerald-400 text-white font-bold text-xs backdrop-blur-xl shadow-2xl transition-all hover:scale-105 active:scale-95 group"
+        aria-label="Open Range & Grid Controls"
+        className="inline-flex items-center justify-center bg-transparent border-0 p-1.5 shadow-none rounded-none focus:outline-none transition-colors cursor-pointer group"
         title="Open Range & Grid Controls"
       >
-        <SlidersHorizontal className="w-4 h-4 text-emerald-400 group-hover:rotate-45 transition-transform" />
-        <span className="font-semibold text-xs">Range & Settings</span>
-        <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/30 text-[10px] font-mono font-bold text-emerald-400 uppercase">
-          {rangeMode}
-        </span>
+        <SlidersHorizontal className="w-5 h-5 text-emerald-400 group-hover:text-emerald-300 group-hover:rotate-45 group-active:scale-95 transition-all" />
       </button>
     </div>
   );

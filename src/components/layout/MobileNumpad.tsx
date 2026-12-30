@@ -7,21 +7,31 @@ import { audioEngine } from '../../utils/audioEngine';
 
 export const MobileNumpad: React.FC = () => {
   const { activeTab, openModal } = useGameStore();
-  const { activeRow, activeCol, cells, operation, submitCellValue } = useGridStore();
+  const { activeRow, activeCol, cells, operation } = useGridStore();
+
+  const updateFocusedInput = (nextVal: string, cursorPos: number, activeEl: HTMLInputElement) => {
+    const nativeSetter = Object.getOwnPropertyDescriptor(
+      window.HTMLInputElement.prototype,
+      'value'
+    )?.set;
+    if (nativeSetter) {
+      nativeSetter.call(activeEl, nextVal);
+    } else {
+      activeEl.value = nextVal;
+    }
+    activeEl.dispatchEvent(new Event('input', { bubbles: true }));
+    activeEl.setSelectionRange(cursorPos, cursorPos);
+  };
 
   const handleKey = (digit: string) => {
     audioEngine.playKeyClick();
-    // Dispatch a synthetic keyboard event or update focused input
     const activeEl = document.activeElement as HTMLInputElement;
     if (activeEl && ['INPUT', 'TEXTAREA'].includes(activeEl.tagName)) {
       const start = activeEl.selectionStart || 0;
       const end = activeEl.selectionEnd || 0;
       const current = activeEl.value;
       const next = current.substring(0, start) + digit + current.substring(end);
-      activeEl.value = next;
-      // Dispatch input event so React state syncs
-      activeEl.dispatchEvent(new Event('input', { bubbles: true }));
-      activeEl.setSelectionRange(start + digit.length, start + digit.length);
+      updateFocusedInput(next, start + digit.length, activeEl);
     }
   };
 
@@ -35,15 +45,18 @@ export const MobileNumpad: React.FC = () => {
       if (start > 0 || start !== end) {
         const from = start === end ? start - 1 : start;
         const next = current.substring(0, from) + current.substring(end);
-        activeEl.value = next;
-        activeEl.dispatchEvent(new Event('input', { bubbles: true }));
-        activeEl.setSelectionRange(from, from);
+        updateFocusedInput(next, from, activeEl);
       }
     }
   };
 
   const handleHint = () => {
-    if (activeTab === 'tables') {
+    const isArithmetic =
+      activeTab === 'tables' ||
+      activeTab === 'multiplication' ||
+      activeTab === 'addition' ||
+      activeTab === 'subtraction';
+    if (isArithmetic) {
       const key = `${activeRow},${activeCol}`;
       const cell = cells[key];
       if (cell) {
@@ -66,6 +79,7 @@ export const MobileNumpad: React.FC = () => {
           <button
             key={d}
             type="button"
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleKey(d)}
             className="h-11 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] active:bg-emerald-500/30 text-white font-mono font-bold text-lg flex items-center justify-center transition-colors"
           >
@@ -85,6 +99,7 @@ export const MobileNumpad: React.FC = () => {
           <button
             key={d}
             type="button"
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleKey(d)}
             className="h-11 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] active:bg-emerald-500/30 text-white font-mono font-bold text-lg flex items-center justify-center transition-colors"
           >
@@ -93,6 +108,7 @@ export const MobileNumpad: React.FC = () => {
         ))}
         <button
           type="button"
+          onMouseDown={(e) => e.preventDefault()}
           onClick={handleBackspace}
           className="h-11 rounded-lg bg-rose-500/15 text-rose-400 font-bold text-sm flex items-center justify-center"
         >

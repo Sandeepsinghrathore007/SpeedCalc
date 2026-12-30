@@ -9,9 +9,8 @@ import {
   Trash2,
   Grid3X3,
   Zap,
-  User,
 } from 'lucide-react';
-import { useGameStore, getPlayerRank } from '../../store/useGameStore';
+import { useGameStore } from '../../store/useGameStore';
 import { useGridStore } from '../../store/useGridStore';
 import { ModuleTab, OperationType, ArithmeticMode } from '../../types';
 import { clsx } from 'clsx';
@@ -36,15 +35,10 @@ export const Sidebar: React.FC = () => {
     setActiveTab,
     sidebarOpen,
     closeSidebar,
-    xp,
-    streak,
     resetAllProgress,
-    openModal,
   } = useGameStore();
 
   const { arithmeticMode, setArithmeticMode, setOperation } = useGridStore();
-
-  const rankInfo = getPlayerRank(xp);
 
   const arithmeticItems: ArithmeticNavItem[] = [
     { id: 'multiplication', label: 'Multiplication', symbol: '×', op: 'multiply' },
@@ -58,13 +52,13 @@ export const Sidebar: React.FC = () => {
       items: [
         {
           id: 'squares',
-          label: 'Squares 1-40',
+          label: 'Squares & Roots',
           badge: 'Drill',
           icon: <Square className="w-4 h-4" />,
         },
         {
           id: 'cubes',
-          label: 'Cubes 1-15',
+          label: 'Cubes & Roots',
           badge: 'Drill',
           icon: <Box className="w-4 h-4" />,
         },
@@ -295,63 +289,14 @@ export const Sidebar: React.FC = () => {
           ))}
         </div>
 
-        {/* Bottom Profile / XP Career Card */}
+        {/* Bottom Reset Action */}
         <div className="mt-4 pt-3 border-t border-white/[0.08] flex flex-col gap-3">
-          <button
-            type="button"
-            onClick={() => {
-              openModal('profile');
-              closeSidebar();
-            }}
-            className="p-3 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.06] hover:border-emerald-500/30 transition-all cursor-pointer flex flex-col gap-2 group text-left w-full"
-            title="Click to view full Profile & Metrics"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-7 h-7 rounded-lg bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
-                  <User className="w-3.5 h-3.5" />
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-[10px] uppercase font-bold tracking-wider text-zinc-400 flex items-center gap-1">
-                    Profile & Stats
-                    <span className="text-[9px] text-emerald-400 opacity-0 group-hover:opacity-100 transition-opacity">
-                      ↗
-                    </span>
-                  </span>
-                  <span className="text-xs font-bold text-white group-hover:text-emerald-400 transition-colors">
-                    {rankInfo.title}
-                  </span>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                {streak > 0 && (
-                  <span className="text-[11px] font-bold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-1.5 py-0.5 rounded-md">
-                    🔥 {streak}
-                  </span>
-                )}
-                <span className="text-xs font-extrabold text-amber-400 font-mono">{xp} XP</span>
-              </div>
-            </div>
-
-            {/* Progress bar */}
-            <div className="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-gradient-to-r from-emerald-500 to-emerald-400 rounded-full transition-all duration-300"
-                style={{ width: `${rankInfo.progressPct}%` }}
-              />
-            </div>
-            <div className="flex justify-between text-[10px] text-zinc-500 font-mono">
-              <span>Lvl {rankInfo.level}</span>
-              <span>Next: {rankInfo.maxXP} XP</span>
-            </div>
-          </button>
-
           <button
             type="button"
             onClick={() => {
               if (
                 window.confirm(
-                  'Are you sure you want to reset all XP, streak records, and saved drills?'
+                  'Are you sure you want to reset all saved drills?'
                 )
               ) {
                 resetAllProgress();

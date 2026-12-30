@@ -1,14 +1,19 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { GlassCard } from '../../common/GlassCard';
 import { SegmentedControl } from '../../common/SegmentedControl';
+import { CustomRangeInput } from '../../common/CustomRangeInput';
 import { useGameStore } from '../../../store/useGameStore';
 import { OPPOSITE_PAIRS } from '../../../utils/formulas';
 import { Lightbulb, FastForward, CheckCircle2 } from 'lucide-react';
 
 type ReasoningMode = 'forward' | 'opposite' | 'reverse';
+type ReasoningRange = 'all' | 'custom';
 
 export const ReasoningModule: React.FC = () => {
   const [mode, setMode] = useState<ReasoningMode>('forward');
+  const [range, setRange] = useState<ReasoningRange>('all');
+  const [customMin, setCustomMin] = useState(1);
+  const [customMax, setCustomMax] = useState(26);
   const [question, setQuestion] = useState<{
     prompt: string;
     subtext: string;
@@ -28,10 +33,15 @@ export const ReasoningModule: React.FC = () => {
   const { recordAttempt } = useGameStore();
 
   const nextQuestion = useCallback(() => {
-    // pick letter A-Z
-    const code = Math.floor(Math.random() * 26) + 65;
+    let minRank = 1;
+    let maxRank = 26;
+    if (range === 'custom') {
+      minRank = Math.max(1, customMin);
+      maxRank = Math.max(minRank, Math.min(26, customMax));
+    }
+    const rank = Math.floor(Math.random() * (maxRank - minRank + 1)) + minRank;
+    const code = rank + 64;
     const char = String.fromCharCode(code);
-    const rank = code - 64;
     const opp = OPPOSITE_PAIRS[char] || 'Z';
 
     if (mode === 'forward') {
@@ -69,7 +79,7 @@ export const ReasoningModule: React.FC = () => {
     setShowHint(false);
     setStartTime(Date.now());
     setTimeout(() => inputRef.current?.focus(), 50);
-  }, [mode]);
+  }, [mode, range, customMin, customMax]);
 
   useEffect(() => {
     nextQuestion();
@@ -130,10 +140,10 @@ export const ReasoningModule: React.FC = () => {
   };
 
   return (
-    <div className="w-full max-w-xl mx-auto flex flex-col items-center gap-6 p-4">
-      <GlassCard className="w-full p-6 md:p-8 flex flex-col items-center gap-6">
+    <div className="w-full max-w-xl mx-auto flex flex-col items-center gap-4 sm:gap-6 px-1 sm:px-4">
+      <GlassCard className="w-full p-4 sm:p-6 md:p-8 flex flex-col items-center gap-5 sm:gap-6">
         {/* Top bar controls */}
-        <div className="w-full flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/[0.08]">
+        <div className="w-full flex flex-wrap items-center justify-center sm:justify-between gap-3 pb-4 border-b border-white/[0.08]">
           <SegmentedControl<ReasoningMode>
             size="sm"
             value={mode}
@@ -145,16 +155,39 @@ export const ReasoningModule: React.FC = () => {
             ]}
           />
 
-          <span className="text-xs font-bold text-zinc-400">EJOTY: 5, 10, 15, 20, 25</span>
+          <SegmentedControl<ReasoningRange>
+            size="sm"
+            value={range}
+            onChange={setRange}
+            options={[
+              { label: 'A-Z (1-26)', value: 'all' },
+              { label: '⚙ Custom', value: 'custom' },
+            ]}
+          />
         </div>
+
+        {/* Custom range inputs */}
+        {range === 'custom' && (
+          <CustomRangeInput
+            min={customMin}
+            max={customMax}
+            onApply={(min, max) => {
+              setCustomMin(min);
+              setCustomMax(max);
+            }}
+            minBound={1}
+            maxBound={26}
+            label="Letter Ranks (1=A, 26=Z)"
+          />
+        )}
 
         {/* Prompt Equation Box */}
         {question && (
-          <div className="w-full flex flex-col items-center justify-center p-6 rounded-2xl bg-gradient-to-b from-white/[0.04] to-transparent border border-white/[0.06] relative">
-            <span className="text-4xl md:text-6xl font-black font-mono tracking-tight text-white mb-2">
+          <div className="w-full flex flex-col items-center justify-center p-6 rounded-2xl bg-gradient-to-b from-white/[0.04] to-transparent border border-white/[0.06] relative text-center">
+            <span className="text-3xl sm:text-4xl md:text-6xl font-black font-mono tracking-tight text-white mb-2 text-center">
               {question.prompt}
             </span>
-            <span className="text-xs font-semibold text-zinc-400">{question.subtext}</span>
+            <span className="text-xs font-semibold text-zinc-400 text-center">{question.subtext}</span>
             <span className="absolute top-3 right-4 font-mono text-xs font-bold text-zinc-500 bg-white/[0.06] px-2 py-0.5 rounded">
               {elapsed}
             </span>

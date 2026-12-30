@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { GlassCard } from '../../common/GlassCard';
 import { SegmentedControl } from '../../common/SegmentedControl';
+import { CustomRangeInput } from '../../common/CustomRangeInput';
 import { useGameStore } from '../../../store/useGameStore';
 import { getTableHint } from '../../../utils/formulas';
 import { Lightbulb, FastForward, CheckCircle2 } from 'lucide-react';
@@ -12,8 +13,10 @@ interface ArithmeticFlashcardProps {
 }
 
 export const ArithmeticFlashcard: React.FC<ArithmeticFlashcardProps> = ({ operation }) => {
-  const { arithmeticMode, setArithmeticMode } = useGridStore();
+  const { arithmeticMode, setArithmeticMode, customRange } = useGridStore();
   const [range, setRange] = useState<string>('teens');
+  const [customMin, setCustomMin] = useState(customRange?.min ?? 1);
+  const [customMax, setCustomMax] = useState(customRange?.max ?? 50);
   const [question, setQuestion] = useState<{
     prompt: string;
     subtext: string;
@@ -41,7 +44,13 @@ export const ArithmeticFlashcard: React.FC<ArithmeticFlashcardProps> = ({ operat
     let n2 = 0;
 
     if (operation === 'multiply') {
-      if (range === 'single') {
+      if (range === 'custom') {
+        // Randomly swap sides — 1-10 kabhi left, kabhi right
+        const fixed = Math.floor(Math.random() * 10) + 1;
+        const custom = Math.floor(Math.random() * (customMax - customMin + 1)) + customMin;
+        if (Math.random() > 0.5) { n1 = fixed; n2 = custom; }
+        else                      { n1 = custom; n2 = fixed; }
+      } else if (range === 'single') {
         n1 = Math.floor(Math.random() * 8) + 2;
         n2 = Math.floor(Math.random() * 8) + 2;
       } else if (range === 'teens') {
@@ -53,7 +62,13 @@ export const ArithmeticFlashcard: React.FC<ArithmeticFlashcardProps> = ({ operat
         n2 = Math.floor(Math.random() * 11) + 2;
       }
     } else if (operation === 'add') {
-      if (range === 'single') {
+      if (range === 'custom') {
+        // Randomly swap sides — 1-10 kabhi left, kabhi right
+        const fixed = Math.floor(Math.random() * 10) + 1;
+        const custom = Math.floor(Math.random() * (customMax - customMin + 1)) + customMin;
+        if (Math.random() > 0.5) { n1 = fixed; n2 = custom; }
+        else                      { n1 = custom; n2 = fixed; }
+      } else if (range === 'single') {
         n1 = Math.floor(Math.random() * 8) + 2;
         n2 = Math.floor(Math.random() * 8) + 2;
       } else if (range === 'teens') {
@@ -66,7 +81,12 @@ export const ArithmeticFlashcard: React.FC<ArithmeticFlashcardProps> = ({ operat
       }
     } else {
       // subtraction (ensure n1 > n2)
-      if (range === 'single') {
+      if (range === 'custom') {
+        // n2 = custom range (larger number), subtract karta hai 1-10
+        n2 = Math.floor(Math.random() * 10) + 1;
+        n1 = Math.floor(Math.random() * (customMax - customMin + 1)) + customMin;
+        if (n1 <= n2) n1 = n2 + Math.floor(Math.random() * 10) + 1;
+      } else if (range === 'single') {
         n2 = Math.floor(Math.random() * 8) + 2;
         n1 = n2 + Math.floor(Math.random() * 9) + 2;
       } else if (range === 'teens') {
@@ -106,7 +126,7 @@ export const ArithmeticFlashcard: React.FC<ArithmeticFlashcardProps> = ({ operat
     setShowHint(false);
     setStartTime(Date.now());
     setTimeout(() => inputRef.current?.focus(), 50);
-  }, [operation, range, opSign]);
+  }, [operation, range, opSign, customMin, customMax]);
 
   useEffect(() => {
     nextQuestion();
@@ -172,24 +192,27 @@ export const ArithmeticFlashcard: React.FC<ArithmeticFlashcardProps> = ({ operat
           { label: 'Single (2-9)', value: 'single' },
           { label: 'Teens (11-19)', value: 'teens' },
           { label: '1 to 30', value: '1-30' },
+          { label: '⚙ Custom', value: 'custom' },
         ]
       : operation === 'add'
       ? [
           { label: 'Single (2-9)', value: 'single' },
           { label: 'Teens (11-19)', value: 'teens' },
           { label: '2-Digit (11-99)', value: '2-digit' },
+          { label: '⚙ Custom', value: 'custom' },
         ]
       : [
           { label: 'Under 20', value: 'single' },
           { label: 'Teens Jump', value: 'teens' },
           { label: '2-Digit (11-99)', value: '2-digit' },
+          { label: '⚙ Custom', value: 'custom' },
         ];
 
   return (
-    <div className="w-full max-w-xl mx-auto flex flex-col items-center gap-6 p-4">
-      <GlassCard className="w-full p-6 md:p-8 flex flex-col items-center gap-6">
+    <div className="w-full max-w-xl mx-auto flex flex-col items-center gap-4 sm:gap-6 px-1 sm:px-4">
+      <GlassCard className="w-full p-4 sm:p-6 md:p-8 flex flex-col items-center gap-5 sm:gap-6">
         {/* Top bar mode & range controls */}
-        <div className="w-full flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/[0.08]">
+        <div className="w-full flex flex-wrap items-center justify-center sm:justify-between gap-3 pb-4 border-b border-white/[0.08]">
           <SegmentedControl
             size="sm"
             value={range}
@@ -208,13 +231,43 @@ export const ArithmeticFlashcard: React.FC<ArithmeticFlashcardProps> = ({ operat
           />
         </div>
 
+        {/* Custom range inputs */}
+        {range === 'custom' && (
+          <div className="flex flex-col gap-1 w-full">
+            <CustomRangeInput
+              min={customMin}
+              max={customMax}
+              onApply={(min, max) => {
+                setCustomMin(min);
+                setCustomMax(max);
+              }}
+              minBound={1}
+              maxBound={999}
+              label={
+                operation === 'multiply'
+                  ? 'Table range (1–10 × custom)'
+                  : operation === 'add'
+                  ? 'Add range (1–10 + custom)'
+                  : 'Subtract range (custom − 1–10)'
+              }
+            />
+            <span className="text-[10px] text-zinc-500 px-2">
+              {operation === 'multiply'
+                ? '↳ e.g. min=11, max=15 → 1×11, 3×13, 7×15 …'
+                : operation === 'add'
+                ? '↳ e.g. min=20, max=50 → 4+23, 8+37 …'
+                : '↳ e.g. min=20, max=30 → 25−3, 28−7 …'}
+            </span>
+          </div>
+        )}
+
         {/* Prompt Equation Box */}
         {question && (
-          <div className="w-full flex flex-col items-center justify-center p-6 rounded-2xl bg-gradient-to-b from-white/[0.04] to-transparent border border-white/[0.06] relative">
-            <span className="text-3xl md:text-5xl font-black font-mono tracking-tight text-white mb-2">
+          <div className="w-full flex flex-col items-center justify-center p-6 rounded-2xl bg-gradient-to-b from-white/[0.04] to-transparent border border-white/[0.06] relative text-center">
+            <span className="text-3xl md:text-5xl font-black font-mono tracking-tight text-white mb-2 text-center">
               {question.prompt}
             </span>
-            <span className="text-xs font-semibold text-zinc-400">{question.subtext}</span>
+            <span className="text-xs font-semibold text-zinc-400 text-center">{question.subtext}</span>
             <span className="absolute top-3 right-4 font-mono text-xs font-bold text-zinc-500 bg-white/[0.06] px-2 py-0.5 rounded">
               {elapsed}
             </span>

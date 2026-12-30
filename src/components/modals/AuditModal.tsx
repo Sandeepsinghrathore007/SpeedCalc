@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useGameStore } from '../../store/useGameStore';
 import { useGridStore } from '../../store/useGridStore';
-import { BarChart3, X, Copy, Check, RotateCw, Flame } from 'lucide-react';
+import { BarChart3, X, Copy, Check, RotateCw } from 'lucide-react';
 
 export const AuditModal: React.FC = () => {
   const {
@@ -12,10 +12,7 @@ export const AuditModal: React.FC = () => {
     totalErrors,
     responseTimes,
     errorLog,
-    streak,
-    bestStreak,
     timerElapsed,
-    xp,
   } = useGameStore();
 
   const { solvedCount, totalCells, regenerateGrid } = useGridStore();
@@ -88,8 +85,8 @@ export const AuditModal: React.FC = () => {
           </button>
         </div>
 
-        {/* 6 Summary Metric Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        {/* 4 Summary Metric Cards */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.06] flex flex-col">
             <span className="text-[10px] font-bold uppercase text-zinc-500">Total Time</span>
             <span className="text-xl font-black font-mono text-white mt-1">{formattedTime}</span>
@@ -121,19 +118,6 @@ export const AuditModal: React.FC = () => {
             <span className="text-[10px] font-bold uppercase text-zinc-500">Avg Recall Speed</span>
             <span className="text-xl font-black font-mono text-white mt-1">
               {avgSpeed > 0 ? avgSpeed.toFixed(1) : '0.0'}s
-            </span>
-          </div>
-
-          <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.06] flex flex-col">
-            <span className="text-[10px] font-bold uppercase text-zinc-500">Total XP</span>
-            <span className="text-xl font-black font-mono text-amber-400 mt-1">+{xp} XP</span>
-          </div>
-
-          <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.06] flex flex-col">
-            <span className="text-[10px] font-bold uppercase text-zinc-500">Peak Streak</span>
-            <span className="text-xl font-black font-mono text-rose-400 mt-1 flex items-center gap-1">
-              {bestStreak || streak}
-              <Flame className="w-4 h-4 fill-rose-500 text-rose-500" />
             </span>
           </div>
         </div>

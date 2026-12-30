@@ -100,7 +100,7 @@ export const GridCell: React.FC<GridCellProps> = ({
     <div
       onClick={onFocus}
       className={clsx(
-        'relative aspect-square flex items-center justify-center rounded-lg border transition-all duration-100 cursor-pointer select-none text-sm md:text-base font-mono font-bold',
+        'relative aspect-square flex items-center justify-center rounded-md sm:rounded-lg border transition-all duration-100 cursor-pointer select-none text-[11px] sm:text-sm md:text-base font-mono font-bold',
         cell.solved
           ? 'bg-emerald-950/40 border-emerald-500/50 text-emerald-400 font-extrabold shadow-sm shadow-emerald-500/10'
           : isActive
@@ -124,7 +124,7 @@ export const GridCell: React.FC<GridCellProps> = ({
           onKeyDown={handleKeyDown}
           onFocus={onFocus}
           maxLength={5}
-          className="w-full h-full text-center bg-transparent focus:outline-none text-white font-mono font-bold text-sm md:text-base caret-emerald-400"
+          className="w-full h-full text-center bg-transparent focus:outline-none text-white font-mono font-bold text-[11px] sm:text-sm md:text-base caret-emerald-400"
         />
       )}
 

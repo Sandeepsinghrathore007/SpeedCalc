@@ -4,11 +4,10 @@ import {
   CheckCircle2,
   Target,
   Zap,
-  Flame,
   Play,
   Pause,
 } from 'lucide-react';
-import { useGameStore, getPlayerRank } from '../../store/useGameStore';
+import { useGameStore } from '../../store/useGameStore';
 import { useGridStore } from '../../store/useGridStore';
 import { GlassCard } from '../common/GlassCard';
 
@@ -25,8 +24,6 @@ export const HUDBar: React.FC = () => {
     totalAttempts,
     totalErrors,
     responseTimes,
-    xp,
-    streak,
   } = useGameStore();
 
   const { solvedCount, totalCells } = useGridStore();
@@ -62,10 +59,8 @@ export const HUDBar: React.FC = () => {
       ? 0
       : responseTimes.reduce((acc, t) => acc + t, 0) / responseTimes.length;
 
-  const rankInfo = getPlayerRank(xp);
-
   return (
-    <section className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 p-4 md:p-6 pb-2">
+    <section className="grid grid-cols-2 md:grid-cols-4 gap-3 p-4 md:p-6 pb-2">
       {/* 1. Timer Card */}
       <GlassCard className="p-3.5 flex flex-col justify-between relative overflow-hidden group">
         <div className="flex items-center justify-between text-zinc-400">
@@ -186,34 +181,6 @@ export const HUDBar: React.FC = () => {
             }`}
           />
           <span className="text-[10px] text-zinc-500 font-medium">Target &lt; 3.0s</span>
-        </div>
-      </GlassCard>
-
-      {/* 5. Rank & Streak */}
-      <GlassCard className="col-span-2 md:col-span-1 p-3.5 flex flex-col justify-between">
-        <div className="flex items-center justify-between text-zinc-400">
-          <span className="text-[11px] font-bold uppercase tracking-wider truncate max-w-[120px]">
-            {rankInfo.title}
-          </span>
-          <Flame
-            className={`w-3.5 h-3.5 ${
-              streak > 0 ? 'fill-rose-500 text-rose-500 animate-pulse' : 'text-zinc-600'
-            }`}
-          />
-        </div>
-
-        <div className="my-1.5 flex items-baseline justify-between font-mono">
-          <span className="text-xl md:text-2xl font-black text-amber-400">
-            {xp} <span className="text-xs font-semibold text-zinc-500">XP</span>
-          </span>
-          <span className="text-xs font-bold text-rose-400">Streak: {streak}</span>
-        </div>
-
-        <div className="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
-          <div
-            className="h-full bg-gradient-to-r from-amber-500 to-emerald-400 rounded-full transition-all duration-300"
-            style={{ width: `${rankInfo.progressPct}%` }}
-          />
         </div>
       </GlassCard>
     </section>

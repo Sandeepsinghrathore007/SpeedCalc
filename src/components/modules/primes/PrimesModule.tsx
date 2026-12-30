@@ -1,17 +1,32 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { GlassCard } from '../../common/GlassCard';
 import { SegmentedControl } from '../../common/SegmentedControl';
+import { CustomRangeInput } from '../../common/CustomRangeInput';
 import { useGameStore } from '../../../store/useGameStore';
 import { Lightbulb, FastForward, Shield, Puzzle, CheckCircle, XCircle } from 'lucide-react';
 
 type PrimeMode = 'primes' | 'divisibility';
+type PrimeRange = 'default' | 'custom';
 
 const PRIMES_SET = new Set([
   2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97
 ]);
 
+function isPrimeNumber(n: number): boolean {
+  if (n < 2) return false;
+  if (n < 100) return PRIMES_SET.has(n);
+  if (n % 2 === 0 || n % 3 === 0) return false;
+  for (let i = 5; i * i <= n; i += 6) {
+    if (n % i === 0 || n % (i + 2) === 0) return false;
+  }
+  return true;
+}
+
 export const PrimesModule: React.FC = () => {
   const [mode, setMode] = useState<PrimeMode>('primes');
+  const [range, setRange] = useState<PrimeRange>('default');
+  const [customMin, setCustomMin] = useState(2);
+  const [customMax, setCustomMax] = useState(200);
   const [question, setQuestion] = useState<{
     prompt: string;
     subtext: string;
@@ -28,9 +43,16 @@ export const PrimesModule: React.FC = () => {
 
   const nextQuestion = useCallback(() => {
     if (mode === 'primes') {
-      // Pick random number 11 to 99
-      const n = Math.floor(Math.random() * 88) + 11;
-      const isPrime = PRIMES_SET.has(n);
+      let n = 0;
+      if (range === 'custom') {
+        const minN = Math.max(2, customMin);
+        const maxN = Math.max(minN, customMax);
+        n = Math.floor(Math.random() * (maxN - minN + 1)) + minN;
+      } else {
+        // Pick random number 11 to 99
+        n = Math.floor(Math.random() * 88) + 11;
+      }
+      const isPrime = isPrimeNumber(n);
       setQuestion({
         prompt: n.toString(),
         subtext: 'Is this number Prime or Composite?',
@@ -48,12 +70,30 @@ export const PrimesModule: React.FC = () => {
       const div = divisors[Math.floor(Math.random() * divisors.length)];
       const isDivisible = Math.random() > 0.5;
       let n = 0;
-      if (isDivisible) {
-        const mult = Math.floor(Math.random() * 80) + 12;
-        n = mult * div;
+
+      if (range === 'custom') {
+        const minN = Math.max(div, customMin);
+        const maxN = Math.max(minN, customMax);
+        const minMult = Math.ceil(minN / div);
+        const maxMult = Math.floor(maxN / div);
+        const mult = maxMult > minMult 
+          ? Math.floor(Math.random() * (maxMult - minMult + 1)) + minMult
+          : minMult;
+        
+        if (isDivisible) {
+          n = mult * div;
+        } else {
+          const remainder = Math.floor(Math.random() * (div - 1)) + 1;
+          n = mult * div + remainder;
+        }
       } else {
-        const mult = Math.floor(Math.random() * 80) + 12;
-        n = mult * div + (Math.floor(Math.random() * (div - 1)) + 1);
+        if (isDivisible) {
+          const mult = Math.floor(Math.random() * 80) + 12;
+          n = mult * div;
+        } else {
+          const mult = Math.floor(Math.random() * 80) + 12;
+          n = mult * div + (Math.floor(Math.random() * (div - 1)) + 1);
+        }
       }
 
       let rule = '';
@@ -76,7 +116,7 @@ export const PrimesModule: React.FC = () => {
 
     setShowHint(false);
     setStartTime(Date.now());
-  }, [mode]);
+  }, [mode, range, customMin, customMax]);
 
   useEffect(() => {
     nextQuestion();
@@ -135,29 +175,53 @@ export const PrimesModule: React.FC = () => {
   }, [mode, question, handleChoice, nextQuestion]);
 
   return (
-    <div className="w-full max-w-xl mx-auto flex flex-col items-center gap-6 p-4">
-      <GlassCard className="w-full p-6 md:p-8 flex flex-col items-center gap-6">
+    <div className="w-full max-w-xl mx-auto flex flex-col items-center gap-4 sm:gap-6 px-1 sm:px-4">
+      <GlassCard className="w-full p-4 sm:p-6 md:p-8 flex flex-col items-center gap-5 sm:gap-6">
         {/* Top bar controls */}
-        <div className="w-full flex items-center justify-between pb-4 border-b border-white/[0.08]">
+        <div className="w-full flex flex-wrap items-center justify-center sm:justify-between gap-3 pb-4 border-b border-white/[0.08]">
           <SegmentedControl<PrimeMode>
             size="sm"
             value={mode}
             onChange={setMode}
             options={[
-              { label: 'Primes 1-100', value: 'primes' },
+              { label: 'Primes', value: 'primes' },
               { label: 'Divisibility Tests', value: 'divisibility' },
             ]}
           />
-          <span className="text-xs font-bold text-zinc-400">Keys: [1 / 2]</span>
+
+          <SegmentedControl<PrimeRange>
+            size="sm"
+            value={range}
+            onChange={setRange}
+            options={[
+              { label: mode === 'primes' ? '11-99' : 'Default', value: 'default' },
+              { label: '⚙ Custom', value: 'custom' },
+            ]}
+          />
         </div>
+
+        {/* Custom range inputs */}
+        {range === 'custom' && (
+          <CustomRangeInput
+            min={customMin}
+            max={customMax}
+            onApply={(min, max) => {
+              setCustomMin(min);
+              setCustomMax(max);
+            }}
+            minBound={2}
+            maxBound={2000}
+            label={mode === 'primes' ? 'Primes Range' : 'Divisibility Range'}
+          />
+        )}
 
         {/* Prompt Box */}
         {question && (
-          <div className="w-full flex flex-col items-center justify-center p-6 rounded-2xl bg-gradient-to-b from-white/[0.04] to-transparent border border-white/[0.06] relative">
-            <span className="text-3xl md:text-5xl font-black font-mono tracking-tight text-white mb-2">
+          <div className="w-full flex flex-col items-center justify-center p-6 rounded-2xl bg-gradient-to-b from-white/[0.04] to-transparent border border-white/[0.06] relative text-center">
+            <span className="text-2xl sm:text-3xl md:text-5xl font-black font-mono tracking-tight text-white mb-2 text-center">
               {question.prompt}
             </span>
-            <span className="text-xs font-semibold text-zinc-400">{question.subtext}</span>
+            <span className="text-xs font-semibold text-zinc-400 text-center">{question.subtext}</span>
             <span className="absolute top-3 right-4 font-mono text-xs font-bold text-zinc-500 bg-white/[0.06] px-2 py-0.5 rounded">
               {elapsed}
             </span>
@@ -165,24 +229,24 @@ export const PrimesModule: React.FC = () => {
         )}
 
         {/* Rapid Choice Buttons */}
-        <div className="grid grid-cols-2 gap-4 w-full max-w-md">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-4 w-full max-w-md">
           {mode === 'primes' ? (
             <>
               <button
                 type="button"
                 onClick={() => handleChoice('PRIME')}
-                className="py-4 px-6 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-extrabold text-lg flex items-center justify-center gap-2 active:scale-95 transition-all shadow-lg shadow-emerald-500/10"
+                className="py-3.5 sm:py-4 px-3 sm:px-6 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-extrabold text-sm sm:text-lg flex items-center justify-center gap-1.5 sm:gap-2 active:scale-95 transition-all shadow-lg shadow-emerald-500/10"
               >
-                <Shield className="w-5 h-5 text-emerald-400" />
+                <Shield className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400 shrink-0" />
                 <span>Prime [P / 1]</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleChoice('COMPOSITE')}
-                className="py-4 px-6 rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 font-extrabold text-lg flex items-center justify-center gap-2 active:scale-95 transition-all shadow-lg shadow-amber-500/10"
+                className="py-3.5 sm:py-4 px-3 sm:px-6 rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 font-extrabold text-sm sm:text-lg flex items-center justify-center gap-1.5 sm:gap-2 active:scale-95 transition-all shadow-lg shadow-amber-500/10"
               >
-                <Puzzle className="w-5 h-5 text-amber-400" />
+                <Puzzle className="w-4 h-4 sm:w-5 sm:h-5 text-amber-400 shrink-0" />
                 <span>Composite [C / 2]</span>
               </button>
             </>
@@ -191,18 +255,18 @@ export const PrimesModule: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleChoice('YES')}
-                className="py-4 px-6 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-extrabold text-lg flex items-center justify-center gap-2 active:scale-95 transition-all shadow-lg shadow-emerald-500/10"
+                className="py-3.5 sm:py-4 px-3 sm:px-6 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-extrabold text-sm sm:text-lg flex items-center justify-center gap-1.5 sm:gap-2 active:scale-95 transition-all shadow-lg shadow-emerald-500/10"
               >
-                <CheckCircle className="w-5 h-5 text-emerald-400" />
+                <CheckCircle className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400 shrink-0" />
                 <span>Yes [Y / 1]</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleChoice('NO')}
-                className="py-4 px-6 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 font-extrabold text-lg flex items-center justify-center gap-2 active:scale-95 transition-all shadow-lg shadow-rose-500/10"
+                className="py-3.5 sm:py-4 px-3 sm:px-6 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 font-extrabold text-sm sm:text-lg flex items-center justify-center gap-1.5 sm:gap-2 active:scale-95 transition-all shadow-lg shadow-rose-500/10"
               >
-                <XCircle className="w-5 h-5 text-rose-400" />
+                <XCircle className="w-4 h-4 sm:w-5 sm:h-5 text-rose-400 shrink-0" />
                 <span>No [N / 2]</span>
               </button>
             </>

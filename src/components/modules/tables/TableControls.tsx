@@ -1,6 +1,7 @@
 import React from 'react';
 import { useGridStore } from '../../../store/useGridStore';
 import { SegmentedControl } from '../../common/SegmentedControl';
+import { CustomRangeInput } from '../../common/CustomRangeInput';
 import { Shuffle, RefreshCw } from 'lucide-react';
 import { OperationType, RangeMode, PracticeMode } from '../../../types';
 
@@ -10,6 +11,8 @@ export const TableControls: React.FC = () => {
     setOperation,
     rangeMode,
     setRangeMode,
+    customRange,
+    setCustomRange,
     practiceMode,
     setPracticeMode,
     regenerateGrid,
@@ -49,9 +52,33 @@ export const TableControls: React.FC = () => {
             { label: 'Single (2-9)', value: 'single' },
             { label: '1 to 20', value: '1-20' },
             { label: '1 to 30', value: '1-30' },
+            { label: '⚙ Custom', value: 'custom' },
           ]}
         />
       </div>
+
+      {/* Custom range inputs - shown when custom range is selected */}
+      {rangeMode === 'custom' && (
+        <div className="flex flex-col gap-1 w-full">
+          <CustomRangeInput
+            min={customRange.min}
+            max={customRange.max}
+            onApply={(min, max) => setCustomRange({ min, max })}
+            minBound={1}
+            maxBound={200}
+            label={
+              operation === 'subtract'
+                ? 'Table values (rows = custom, cols = 1-10)'
+                : 'Table values (rows = 1-10 fixed, cols = custom)'
+            }
+          />
+          <span className="text-[10px] text-zinc-500 px-2">
+            {operation === 'subtract'
+              ? '↳ e.g. min=20, max=30 → practice subtracting 1-10 from 20-30'
+              : '↳ e.g. min=11, max=15 → practice 1×11, 2×11 … 10×15'}
+          </span>
+        </div>
+      )}
 
       {/* Practice mode selector */}
       <div className="flex items-center gap-2">

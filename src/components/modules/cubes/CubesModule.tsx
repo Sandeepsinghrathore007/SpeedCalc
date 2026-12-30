@@ -1,14 +1,19 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { GlassCard } from '../../common/GlassCard';
 import { SegmentedControl } from '../../common/SegmentedControl';
+import { CustomRangeInput } from '../../common/CustomRangeInput';
 import { useGameStore } from '../../../store/useGameStore';
 import { CUBES_DATA } from '../../../utils/formulas';
 import { Lightbulb, FastForward, CheckCircle2 } from 'lucide-react';
 
 type CubeMode = 'cubes' | 'roots' | 'mixed';
+type CubeRange = '15' | 'custom';
 
 export const CubesModule: React.FC = () => {
   const [mode, setMode] = useState<CubeMode>('cubes');
+  const [range, setRange] = useState<CubeRange>('15');
+  const [customMin, setCustomMin] = useState(1);
+  const [customMax, setCustomMax] = useState(30);
   const [question, setQuestion] = useState<{
     prompt: string;
     subtext: string;
@@ -29,28 +34,44 @@ export const CubesModule: React.FC = () => {
   const { recordAttempt } = useGameStore();
 
   const nextQuestion = useCallback(() => {
-    // pick 1..15
-    const item = CUBES_DATA[Math.floor(Math.random() * CUBES_DATA.length)];
+    let n: number;
+    let cube: number;
+    let unit: number;
+
+    if (range === 'custom') {
+      const minN = Math.max(1, customMin);
+      const maxN = Math.max(minN, customMax);
+      n = Math.floor(Math.random() * (maxN - minN + 1)) + minN;
+      cube = n * n * n;
+      unit = cube % 10;
+    } else {
+      // pick 1..15 from CUBES_DATA
+      const item = CUBES_DATA[Math.floor(Math.random() * CUBES_DATA.length)];
+      n = item.n;
+      cube = item.cube;
+      unit = item.unit;
+    }
+
     const isRoot = mode === 'roots' || (mode === 'mixed' && Math.random() > 0.5);
 
     if (isRoot) {
       setQuestion({
-        prompt: `∛${item.cube} = ?`,
+        prompt: `∛${cube} = ?`,
         subtext: 'Unit digit invariant mapping law',
-        targetVal: item.n.toString(),
-        n: item.n,
-        cube: item.cube,
-        unit: item.unit,
+        targetVal: n.toString(),
+        n,
+        cube,
+        unit,
         isRoot: true,
       });
     } else {
       setQuestion({
-        prompt: `${item.n}³ = ?`,
+        prompt: `${n}³ = ?`,
         subtext: 'Mental power expansion & cube anchors',
-        targetVal: item.cube.toString(),
-        n: item.n,
-        cube: item.cube,
-        unit: item.unit,
+        targetVal: cube.toString(),
+        n,
+        cube,
+        unit,
         isRoot: false,
       });
     }
@@ -59,7 +80,7 @@ export const CubesModule: React.FC = () => {
     setShowHint(false);
     setStartTime(Date.now());
     setTimeout(() => inputRef.current?.focus(), 50);
-  }, [mode]);
+  }, [mode, range, customMin, customMax]);
 
   useEffect(() => {
     nextQuestion();
@@ -120,10 +141,10 @@ export const CubesModule: React.FC = () => {
   };
 
   return (
-    <div className="w-full max-w-xl mx-auto flex flex-col items-center gap-6 p-4">
-      <GlassCard className="w-full p-6 md:p-8 flex flex-col items-center gap-6">
+    <div className="w-full max-w-xl mx-auto flex flex-col items-center gap-4 sm:gap-6 px-1 sm:px-4">
+      <GlassCard className="w-full p-4 sm:p-6 md:p-8 flex flex-col items-center gap-5 sm:gap-6">
         {/* Top bar controls */}
-        <div className="w-full flex items-center justify-between pb-4 border-b border-white/[0.08]">
+        <div className="w-full flex flex-wrap items-center justify-center sm:justify-between gap-3 pb-4 border-b border-white/[0.08]">
           <SegmentedControl<CubeMode>
             size="sm"
             value={mode}
@@ -135,16 +156,39 @@ export const CubesModule: React.FC = () => {
             ]}
           />
 
-          <span className="text-xs font-bold text-zinc-400">Exam Range: 1 to 15</span>
+          <SegmentedControl<CubeRange>
+            size="sm"
+            value={range}
+            onChange={setRange}
+            options={[
+              { label: '1 to 15', value: '15' },
+              { label: '⚙ Custom', value: 'custom' },
+            ]}
+          />
         </div>
+
+        {/* Custom range inputs */}
+        {range === 'custom' && (
+          <CustomRangeInput
+            min={customMin}
+            max={customMax}
+            onApply={(min, max) => {
+              setCustomMin(min);
+              setCustomMax(max);
+            }}
+            minBound={1}
+            maxBound={100}
+            label="Cubes Range"
+          />
+        )}
 
         {/* Prompt Equation Box */}
         {question && (
-          <div className="w-full flex flex-col items-center justify-center p-6 rounded-2xl bg-gradient-to-b from-white/[0.04] to-transparent border border-white/[0.06] relative">
-            <span className="text-3xl md:text-5xl font-black font-mono tracking-tight text-white mb-2">
+          <div className="w-full flex flex-col items-center justify-center p-6 rounded-2xl bg-gradient-to-b from-white/[0.04] to-transparent border border-white/[0.06] relative text-center">
+            <span className="text-3xl md:text-5xl font-black font-mono tracking-tight text-white mb-2 text-center">
               {question.prompt}
             </span>
-            <span className="text-xs font-semibold text-zinc-400">{question.subtext}</span>
+            <span className="text-xs font-semibold text-zinc-400 text-center">{question.subtext}</span>
             <span className="absolute top-3 right-4 font-mono text-xs font-bold text-zinc-500 bg-white/[0.06] px-2 py-0.5 rounded">
               {elapsed}
             </span>

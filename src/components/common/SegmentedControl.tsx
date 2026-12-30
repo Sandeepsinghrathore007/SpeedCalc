@@ -21,7 +21,7 @@ export function SegmentedControl<T extends string>({
   size = 'md',
 }: SegmentedControlProps<T>) {
   return (
-    <div className="inline-flex items-center p-1 bg-white/[0.04] backdrop-blur-md border border-white/[0.08] rounded-xl gap-1">
+    <div className="inline-flex flex-wrap justify-center max-w-full items-center p-1 bg-white/[0.04] backdrop-blur-md border border-white/[0.08] rounded-xl gap-1">
       {options.map((opt) => {
         const active = opt.value === value;
         return (

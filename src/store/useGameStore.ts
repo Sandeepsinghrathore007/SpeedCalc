@@ -1,36 +1,16 @@
 import { create } from 'zustand';
-import { ModuleTab, WeakSpotRecord, PlayerRank } from '../types';
+import { ModuleTab, WeakSpotRecord } from '../types';
 import { audioEngine } from '../utils/audioEngine';
-
-export const RANKS: PlayerRank[] = [
-  { title: 'Novice Reckoner', level: 1, minXP: 0, maxXP: 250 },
-  { title: 'Apprentice Calculator', level: 2, minXP: 250, maxXP: 750 },
-  { title: 'Speed Scholar', level: 3, minXP: 750, maxXP: 1800 },
-  { title: 'Mental Math Adept', level: 4, minXP: 1800, maxXP: 3500 },
-  { title: 'Rapid Arithmetic Master', level: 5, minXP: 3500, maxXP: 6000 },
-  { title: 'Grandmaster Reckoner', level: 6, minXP: 6000, maxXP: 12000 },
-];
-
-export function getPlayerRank(xp: number): PlayerRank & { progressPct: number } {
-  for (let i = RANKS.length - 1; i >= 0; i--) {
-    const rank = RANKS[i];
-    if (xp >= rank.minXP) {
-      const span = rank.maxXP - rank.minXP;
-      const progress = Math.min(100, Math.max(0, ((xp - rank.minXP) / span) * 100));
-      return { ...rank, progressPct: progress };
-    }
-  }
-  return { ...RANKS[0], progressPct: 0 };
-}
 
 interface GameState {
   // Navigation & UI
+  activeView: 'home' | 'practice';
   activeTab: ModuleTab;
   sidebarOpen: boolean;
   soundEnabled: boolean;
-  
+
   // Modals
-  activeModal: 'hint' | 'audit' | 'redrill' | 'shortcuts' | 'profile' | null;
+  activeModal: 'hint' | 'audit' | 'redrill' | 'shortcuts' | null;
   hintData: {
     heading: string;
     tag: string;
@@ -38,10 +18,7 @@ interface GameState {
     explanation: string;
   } | null;
 
-  // Career Metrics
-  xp: number;
-  streak: number;
-  bestStreak: number;
+  // Practice Metrics
   totalAttempts: number;
   totalErrors: number;
   responseTimes: number[];
@@ -55,15 +32,16 @@ interface GameState {
 
   // Actions
   setActiveTab: (tab: ModuleTab) => void;
+  showPracticeChooser: () => void;
   toggleSidebar: () => void;
   closeSidebar: () => void;
   toggleSound: () => void;
-  openModal: (modal: 'hint' | 'audit' | 'redrill' | 'shortcuts' | 'profile', hintPayload?: any) => void;
+  openModal: (modal: 'hint' | 'audit' | 'redrill' | 'shortcuts', hintPayload?: any) => void;
   closeModal: () => void;
-  
-  // Gamification Actions
+
+  // Practice Tracking Actions
   recordAttempt: (isCorrect: boolean, responseTime: number, weakSpotData?: Omit<WeakSpotRecord, 'id' | 'timestamp'>) => void;
-  
+
   // Timer Actions
   setTimerDuration: (seconds: number) => void;
   startTimer: () => void;
@@ -83,9 +61,6 @@ function loadInitialState() {
     if (saved) {
       const parsed = JSON.parse(saved);
       return {
-        xp: parsed.xp || 0,
-        streak: parsed.streak || 0,
-        bestStreak: parsed.bestStreak || 0,
         totalAttempts: parsed.totalAttempts || 0,
         totalErrors: parsed.totalErrors || 0,
         responseTimes: Array.isArray(parsed.responseTimes) ? parsed.responseTimes : [],
@@ -105,15 +80,13 @@ function loadInitialState() {
 const initialPersisted = loadInitialState();
 
 export const useGameStore = create<GameState>((set, get) => ({
+  activeView: 'home',
   activeTab: initialPersisted?.activeTab || 'tables',
   sidebarOpen: false,
   soundEnabled: audioEngine.isEnabled(),
   activeModal: null,
   hintData: null,
 
-  xp: initialPersisted?.xp || 0,
-  streak: initialPersisted?.streak || 0,
-  bestStreak: initialPersisted?.bestStreak || 0,
   totalAttempts: initialPersisted?.totalAttempts || 0,
   totalErrors: initialPersisted?.totalErrors || 0,
   responseTimes: initialPersisted?.responseTimes || [],
@@ -125,9 +98,29 @@ export const useGameStore = create<GameState>((set, get) => ({
   isTimerRunning: false,
 
   setActiveTab: (tab) => {
-    set({ activeTab: tab });
+    set({ activeTab: tab, activeView: 'practice', activeModal: null });
     get().closeSidebar();
     saveState();
+    if (
+      typeof document !== 'undefined' &&
+      !document.fullscreenElement &&
+      !window.matchMedia?.('(display-mode: standalone)').matches &&
+      document.documentElement.requestFullscreen
+    ) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    }
+  },
+
+  showPracticeChooser: () => {
+    set({ activeView: 'home', activeModal: null });
+    get().closeSidebar();
+    if (
+      typeof document !== 'undefined' &&
+      document.fullscreenElement &&
+      document.exitFullscreen
+    ) {
+      document.exitFullscreen().catch(() => {});
+    }
   },
 
   toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
@@ -149,28 +142,8 @@ export const useGameStore = create<GameState>((set, get) => ({
     const newResponseTimes = [...state.responseTimes.slice(-199), responseTime];
 
     if (isCorrect) {
-      const newStreak = state.streak + 1;
-      const newBestStreak = Math.max(newStreak, state.bestStreak);
-      const streakBonus = Math.floor(newStreak / 5) * 5;
-      const speedBonus = responseTime < 2.0 ? 10 : responseTime < 3.0 ? 5 : 0;
-      const gainedXP = 15 + streakBonus + speedBonus;
-      const newXP = state.xp + gainedXP;
-
-      // Check level up
-      const oldRank = getPlayerRank(state.xp);
-      const newRank = getPlayerRank(newXP);
-      if (newRank.level > oldRank.level) {
-        audioEngine.playLevelUp();
-      } else if (newStreak > 0 && newStreak % 10 === 0) {
-        audioEngine.playStreakMilestone();
-      } else {
-        audioEngine.playSuccess();
-      }
-
+      audioEngine.playSuccess();
       set({
-        xp: newXP,
-        streak: newStreak,
-        bestStreak: newBestStreak,
         totalAttempts: newTotalAttempts,
         responseTimes: newResponseTimes,
       });
@@ -183,13 +156,12 @@ export const useGameStore = create<GameState>((set, get) => ({
         newLog.unshift({
           ...weakSpotData,
           id: `${Date.now()}-${Math.random()}`,
-          timestamp: Date.now()
+          timestamp: Date.now(),
         });
         if (newLog.length > 100) newLog = newLog.slice(0, 100);
       }
 
       set({
-        streak: 0,
         totalAttempts: newTotalAttempts,
         totalErrors: newErrors,
         responseTimes: newResponseTimes,
@@ -205,7 +177,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       timerDuration: seconds,
       timerRemaining: seconds,
       timerElapsed: 0,
-      isTimerRunning: false
+      isTimerRunning: false,
     });
     saveState();
   },
@@ -225,7 +197,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       if (timerRemaining > 1) {
         set({
           timerRemaining: timerRemaining - 1,
-          timerElapsed: timerElapsed + 1
+          timerElapsed: timerElapsed + 1,
         });
       } else {
         // Timer Finished
@@ -233,9 +205,9 @@ export const useGameStore = create<GameState>((set, get) => ({
           timerRemaining: 0,
           timerElapsed: timerElapsed + 1,
           isTimerRunning: false,
-          activeModal: 'audit'
+          activeModal: 'audit',
         });
-        audioEngine.playStreakMilestone();
+        audioEngine.playSuccess();
       }
     }
   },
@@ -245,7 +217,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     set({
       timerRemaining: duration,
       timerElapsed: 0,
-      isTimerRunning: false
+      isTimerRunning: false,
     });
   },
 
@@ -253,27 +225,21 @@ export const useGameStore = create<GameState>((set, get) => ({
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem('speedmath_sound');
     set({
-      xp: 0,
-      streak: 0,
-      bestStreak: 0,
       totalAttempts: 0,
       totalErrors: 0,
       responseTimes: [],
       errorLog: [],
       timerRemaining: 300,
       timerElapsed: 0,
-      isTimerRunning: false
+      isTimerRunning: false,
     });
-  }
+  },
 }));
 
 function saveState() {
   try {
     const s = useGameStore.getState();
     const data = {
-      xp: s.xp,
-      streak: s.streak,
-      bestStreak: s.bestStreak,
       totalAttempts: s.totalAttempts,
       totalErrors: s.totalErrors,
       responseTimes: s.responseTimes.slice(-50),

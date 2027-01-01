@@ -8,6 +8,7 @@ interface GameState {
   activeTab: ModuleTab;
   sidebarOpen: boolean;
   soundEnabled: boolean;
+  showMobileNumpad: boolean;
 
   // Modals
   activeModal: 'hint' | 'audit' | 'redrill' | 'shortcuts' | null;
@@ -36,6 +37,7 @@ interface GameState {
   toggleSidebar: () => void;
   closeSidebar: () => void;
   toggleSound: () => void;
+  setShowMobileNumpad: (show: boolean) => void;
   openModal: (modal: 'hint' | 'audit' | 'redrill' | 'shortcuts', hintPayload?: any) => void;
   closeModal: () => void;
 
@@ -84,6 +86,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   activeTab: initialPersisted?.activeTab || 'tables',
   sidebarOpen: false,
   soundEnabled: audioEngine.isEnabled(),
+  showMobileNumpad: true,
   activeModal: null,
   hintData: null,
 
@@ -98,7 +101,12 @@ export const useGameStore = create<GameState>((set, get) => ({
   isTimerRunning: false,
 
   setActiveTab: (tab) => {
-    set({ activeTab: tab, activeView: 'practice', activeModal: null });
+    set({
+      activeTab: tab,
+      activeView: 'practice',
+      activeModal: null,
+      showMobileNumpad: tab !== 'primes' && tab !== 'trigonometry',
+    });
     get().closeSidebar();
     saveState();
     if (
@@ -132,6 +140,8 @@ export const useGameStore = create<GameState>((set, get) => ({
     set({ soundEnabled: next });
     if (next) audioEngine.playSuccess();
   },
+
+  setShowMobileNumpad: (show) => set({ showMobileNumpad: show }),
 
   openModal: (modal, hintPayload) => set({ activeModal: modal, hintData: hintPayload || null }),
   closeModal: () => set({ activeModal: null }),

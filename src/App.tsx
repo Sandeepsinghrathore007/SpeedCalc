@@ -8,11 +8,16 @@ import { CubesModule } from './components/modules/cubes/CubesModule';
 import { FractionsModule } from './components/modules/fractions/FractionsModule';
 import { PrimesModule } from './components/modules/primes/PrimesModule';
 import { ReasoningModule } from './components/modules/reasoning/ReasoningModule';
+import { TrigonometryModule } from './components/modules/trigonometry/TrigonometryModule';
+import { TsdModule } from './components/modules/tsd/TsdModule';
+import { AlgebraModule } from './components/modules/algebra/AlgebraModule';
+import { MensurationModule } from './components/modules/mensuration/MensurationModule';
 import { HintModal } from './components/modals/HintModal';
 import { AuditModal } from './components/modals/AuditModal';
 import { RedrillModal } from './components/modals/RedrillModal';
 import { ShortcutsModal } from './components/modals/ShortcutsModal';
 import { MobileNumpad } from './components/layout/MobileNumpad';
+import { audioEngine } from './utils/audioEngine';
 
 export const App: React.FC = () => {
   const {
@@ -23,6 +28,7 @@ export const App: React.FC = () => {
     openModal,
     isTimerRunning,
     tickTimer,
+    showMobileNumpad,
   } = useGameStore();
   const mainRef = useRef<HTMLElement>(null);
 
@@ -55,6 +61,18 @@ export const App: React.FC = () => {
     window.addEventListener('keydown', handleGlobalKeys);
     return () => window.removeEventListener('keydown', handleGlobalKeys);
   }, [activeModal, closeModal, openModal]);
+
+  // Play crisp click sound on every button interaction
+  useEffect(() => {
+    const handleGlobalClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('button, [role="button"]')) {
+        audioEngine.playKeyClick();
+      }
+    };
+    document.addEventListener('click', handleGlobalClick, true);
+    return () => document.removeEventListener('click', handleGlobalClick, true);
+  }, []);
 
   return (
     <div className="h-screen supports-[height:100dvh]:h-[100dvh] w-full overflow-hidden bg-[#070908] text-slate-100 flex flex-col font-sans selection:bg-emerald-500/30 selection:text-white">
@@ -93,13 +111,20 @@ export const App: React.FC = () => {
               {activeTab === 'fractions' && <FractionsModule />}
               {activeTab === 'primes' && <PrimesModule />}
               {activeTab === 'reasoning' && <ReasoningModule />}
+              {activeTab === 'trigonometry' && <TrigonometryModule />}
+              {activeTab === 'tsd' && <TsdModule />}
+              {activeTab === 'algebra' && <AlgebraModule />}
+              {activeTab === 'mensuration' && <MensurationModule />}
             </>
           )}
         </div>
       </main>
 
-      {/* Mobile Touch Numpad Dock (only during active numeric practice) */}
-      {activeView === 'practice' && activeTab !== 'primes' && <MobileNumpad />}
+      {/* Mobile Touch Numpad Dock (only during active numeric input practice) */}
+      {activeView === 'practice' &&
+        showMobileNumpad &&
+        activeTab !== 'primes' &&
+        activeTab !== 'trigonometry' && <MobileNumpad />}
 
       {/* Global Modals */}
       <HintModal />

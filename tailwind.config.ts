@@ -30,8 +30,8 @@ export default {
         }
       },
       fontFamily: {
-        sans: ['Outfit', 'system-ui', 'sans-serif'],
-        mono: ['"JetBrains Mono"', 'monospace'],
+        sans: ['"Kalam"', '"Segoe UI Symbol"', 'cursive', 'sans-serif'],
+        mono: ['"Kalam"', '"Segoe UI Symbol"', 'cursive', 'sans-serif'],
       },
       boxShadow: {
         'glow-emerald': '0 0 20px -3px rgba(16, 185, 129, 0.35)',

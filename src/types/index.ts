@@ -7,7 +7,11 @@ export type ModuleTab =
   | 'cubes'
   | 'fractions'
   | 'primes'
-  | 'reasoning';
+  | 'reasoning'
+  | 'trigonometry'
+  | 'tsd'
+  | 'algebra'
+  | 'mensuration';
 
 export type OperationType = 'multiply' | 'add' | 'subtract';
 

@@ -67,8 +67,9 @@ class AudioEngine {
 
   public playError() {
     if (!this.soundEnabled) return;
-    // Low sawtooth buzz
-    this.playTone(145, 'sawtooth', 0.16, 0.15, 0.005);
+    // Clear descending two-tone buzz for wrong answer
+    this.playTone(190, 'sawtooth', 0.09, 0.14, 0.01);
+    setTimeout(() => this.playTone(130, 'sawtooth', 0.14, 0.15, 0.005), 75);
   }
 
   public playStreakMilestone() {
@@ -92,7 +93,7 @@ class AudioEngine {
 
   public playKeyClick() {
     if (!this.soundEnabled) return;
-    this.playTone(800, 'sine', 0.02, 0.05, 0.001);
+    this.playTone(860, 'sine', 0.025, 0.06, 0.001);
   }
 }
 

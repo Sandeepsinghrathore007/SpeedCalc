@@ -10,7 +10,8 @@
   body {
     background-color: #070908;
     color: #e2e8f0;
-    font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+    font-family: 'Kalam', 'Segoe UI Symbol', cursive, sans-serif;
+    font-weight: 700;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }

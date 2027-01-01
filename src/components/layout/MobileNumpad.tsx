@@ -3,7 +3,6 @@ import { Delete, Lightbulb } from 'lucide-react';
 import { useGameStore } from '../../store/useGameStore';
 import { useGridStore } from '../../store/useGridStore';
 import { getTableHint } from '../../utils/formulas';
-import { audioEngine } from '../../utils/audioEngine';
 
 export const MobileNumpad: React.FC = () => {
   const { activeTab, openModal } = useGameStore();
@@ -24,7 +23,6 @@ export const MobileNumpad: React.FC = () => {
   };
 
   const handleKey = (digit: string) => {
-    audioEngine.playKeyClick();
     const activeEl = document.activeElement as HTMLInputElement;
     if (activeEl && ['INPUT', 'TEXTAREA'].includes(activeEl.tagName)) {
       const start = activeEl.selectionStart || 0;
@@ -36,7 +34,6 @@ export const MobileNumpad: React.FC = () => {
   };
 
   const handleBackspace = () => {
-    audioEngine.playKeyClick();
     const activeEl = document.activeElement as HTMLInputElement;
     if (activeEl && ['INPUT', 'TEXTAREA'].includes(activeEl.tagName)) {
       const start = activeEl.selectionStart || 0;
